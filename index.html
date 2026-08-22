@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To-Do List</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.1);
+      padding: 2rem;
+      width: 100%;
+      max-width: 480px;
+      height: fit-content;
+    }
+
+    h1 { font-size: 1.6rem; margin-bottom: 1.25rem; color: #1a202c; }
+
+    .input-row {
+      display: flex;
+      gap: .5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: .55rem .75rem;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    .input-row input:focus { outline: none; border-color: #4299e1; }
+
+    .input-row button {
+      padding: .55rem 1rem;
+      background: #4299e1;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .input-row button:hover { background: #3182ce; }
+
+    #task-list { list-style: none; }
+
+    #task-list li {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: .65rem .5rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    #task-list li:last-child { border-bottom: none; }
+
+    #task-list li input[type="checkbox"] { cursor: pointer; width: 1.1rem; height: 1.1rem; }
+
+    #task-list li span {
+      flex: 1;
+      font-size: .975rem;
+      color: #2d3748;
+      word-break: break-word;
+    }
+
+    #task-list li.done span {
+      text-decoration: line-through;
+      color: #a0aec0;
+    }
+
+    #task-list li button {
+      background: none;
+      border: none;
+      color: #e53e3e;
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    #task-list li button:hover { color: #c53030; }
+
+    .empty { text-align: center; color: #a0aec0; padding: 1rem 0; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 To-Do List</h1>
+    <div class="input-row">
+      <input id="task-input" type="text" placeholder="Add a new task…" aria-label="New task" />
+      <button id="add-btn">Add</button>
+    </div>
+    <ul id="task-list"></ul>
+    <p id="empty-msg" class="empty">No tasks yet. Add one above!</p>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'todo_tasks';
+
+    function loadTasks() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveTasks(tasks) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    let tasks = loadTasks();
+
+    const list = document.getElementById('task-list');
+    const input = document.getElementById('task-input');
+    const emptyMsg = document.getElementById('empty-msg');
+
+    function render() {
+      list.innerHTML = '';
+      emptyMsg.style.display = tasks.length === 0 ? 'block' : 'none';
+
+      tasks.forEach(function (task, index) {
+        const li = document.createElement('li');
+        if (task.done) li.classList.add('done');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = task.done;
+        checkbox.setAttribute('aria-label', 'Mark complete: ' + task.text);
+        checkbox.addEventListener('change', function () {
+          tasks[index].done = checkbox.checked;
+          saveTasks(tasks);
+          render();
+        });
+
+        const span = document.createElement('span');
+        span.textContent = task.text;
+
+        const del = document.createElement('button');
+        del.textContent = '✕';
+        del.setAttribute('aria-label', 'Delete task');
+        del.addEventListener('click', function () {
+          tasks.splice(index, 1);
+          saveTasks(tasks);
+          render();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+    }
+
+    function addTask() {
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ text: text, done: false });
+      saveTasks(tasks);
+      input.value = '';
+      render();
+    }
+
+    document.getElementById('add-btn').addEventListener('click', addTask);
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') addTask();
+    });
+
+    render();
+  </script>
+</body>
+</html>
